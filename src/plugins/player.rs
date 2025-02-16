@@ -5,10 +5,10 @@ use crate::*;
 pub struct Player;
 
 #[derive(Component)]
-struct RightBooster;
+pub struct RightBooster;
 
 #[derive(Component)]
-struct LeftBooster;
+pub struct LeftBooster;
 
 // PLUGIN
 pub struct PlayerPlugin;
@@ -59,17 +59,16 @@ fn init_player(
     let accel = module.lit(Vec3::new(0., 0., 0.));
     let update_accel = AccelModifier::new(accel);
 
+    let mut spawner = Spawner::rate(500.0.into());
+    spawner.set_starts_active(false);
     // Create the effect asset
     let effect = EffectAsset::new(
         // Maximum number of particles alive at a time
-        32768,
-        // Spawn at a rate of 5 particles per second
-        Spawner::rate(500.0.into()),
-        // Move the expression module into the asset
+        32768, // Spawn at a rate of 5 particles per second
+        spawner, // Move the expression module into the asset
         module,
     )
     .with_name("MyEffect")
-    .with_simulation_condition(SimulationCondition::WhenVisible)
     .init(init_pos)
     .init(init_vel)
     .init(init_lifetime)
@@ -82,12 +81,6 @@ fn init_player(
     // Insert into the asset system
     let effect_asset = effects.add(effect);
 
-    commands.spawn(ParticleEffectBundle {
-        effect: ParticleEffect::new(effect_asset.clone()),
-        transform: Transform::from_translation(Vec3::ZERO),
-        visibility: Visibility::Hidden,
-        ..Default::default()
-    });
     // PLAYER ENTITY
     commands
         .spawn((
@@ -118,7 +111,7 @@ fn init_player(
                         -1.0 * PLAYER_DIM.y / 2.0,
                         0.0,
                     ),
-                    visibility: Visibility::Hidden,
+
                     ..Default::default()
                 },
                 RightBooster,
@@ -133,7 +126,6 @@ fn init_player(
                         -1.0 * PLAYER_DIM.y / 2.0,
                         0.0,
                     ),
-                    visibility: Visibility::Hidden,
                     ..Default::default()
                 },
                 LeftBooster,
@@ -149,21 +141,10 @@ fn control_force(
         &mut Visibility,
         (With<LeftBooster>, Without<Player>, Without<RightBooster>),
     >,
-    mut particle: Query<
-        &mut Visibility,
-        (
-            With<ParticleEffect>,
-            Without<Player>,
-            Without<RightBooster>,
-            Without<LeftBooster>,
-        ),
-    >,
 ) {
     let mut right_vis = right_booster.single_mut();
     let mut left_vis = left_booster.single_mut();
     let (mut force, transform) = player.single_mut();
-
-    let mut particle_vis = particle.single_mut();
 
     let stable_force_offset = -100.0;
     let angle = transform.rotation.to_euler(EulerRot::XYZ).2; // Rotation angle of the local
@@ -190,42 +171,24 @@ fn control_force(
         center_of_mass,
     );
 
-    if keyboard_input.pressed(KeyCode::KeyA) | keyboard_input.pressed(KeyCode::KeyD) {
-        // Left Booster
-        if keyboard_input.pressed(KeyCode::KeyA) {
-            let force_loc = location
-                + local_x.rotate(Vec2::new(
-                    -1.0 * PLAYER_DIM.x / 2.0,
-                    -1.0 * PLAYER_DIM.y / 2.0,
-                ));
-            force_to_apply.apply_force_at_point(force_vector, force_loc, center_of_mass);
-            *left_vis = Visibility::Visible;
-        } else {
-            *left_vis = Visibility::Hidden;
-        }
-
-        // Right Booster
-        if keyboard_input.pressed(KeyCode::KeyD) {
-            let force_loc = location
-                + local_x.rotate(Vec2::new(
-                    1.0 * PLAYER_DIM.x / 2.0,
-                    -1.0 * PLAYER_DIM.y / 2.0,
-                ));
-            force_to_apply.apply_force_at_point(force_vector, force_loc, center_of_mass);
-            *right_vis = Visibility::Visible;
-        } else {
-            *right_vis = Visibility::Hidden;
-        }
-    } else {
-        *right_vis = Visibility::Hidden;
-        *left_vis = Visibility::Hidden;
+    // Left Booster
+    if keyboard_input.pressed(KeyCode::KeyA) {
+        let force_loc = location
+            + local_x.rotate(Vec2::new(
+                -1.0 * PLAYER_DIM.x / 2.0,
+                -1.0 * PLAYER_DIM.y / 2.0,
+            ));
+        force_to_apply.apply_force_at_point(force_vector, force_loc, center_of_mass);
+    }
+    // Right Booster
+    if keyboard_input.pressed(KeyCode::KeyD) {
+        let force_loc = location
+            + local_x.rotate(Vec2::new(
+                1.0 * PLAYER_DIM.x / 2.0,
+                -1.0 * PLAYER_DIM.y / 2.0,
+            ));
+        force_to_apply.apply_force_at_point(force_vector, force_loc, center_of_mass);
     }
 
     *force = force_to_apply;
-
-    if keyboard_input.pressed(KeyCode::KeyS) {
-        *particle_vis = Visibility::Visible;
-    } else {
-        *particle_vis = Visibility::Hidden;
-    }
 }
