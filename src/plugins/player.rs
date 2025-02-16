@@ -15,12 +15,79 @@ pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, init_player)
+        app.add_systems(Startup, (init_player).chain())
             .add_systems(Update, control_force);
     }
 }
 
-fn init_player(mut commands: Commands, asset_server: Res<AssetServer>) {
+fn init_player(
+    mut commands: Commands,
+    asset_server: Res<AssetServer>,
+    mut effects: ResMut<Assets<EffectAsset>>,
+) {
+    let mut gradient = Gradient::new();
+    gradient.add_key(0.0, Vec4::new(1., 0., 0., 1.));
+    gradient.add_key(1.0, Vec4::ZERO);
+
+    // Create a new expression module
+    let mut module = Module::default();
+
+    // On spawn, randomly initialize the position of the particle
+    // to be over the surface of a sphere of radius 2 units.
+    let init_pos = SetPositionSphereModifier {
+        center: module.lit(Vec3::ZERO),
+        radius: module.lit(1.),
+        dimension: ShapeDimension::Surface,
+    };
+
+    // Also initialize a radial initial velocity to 6 units/sec
+    // away from the (same) sphere center.
+    let init_vel = SetVelocityTangentModifier {
+        origin: module.lit(Vec3::ZERO),
+        axis: module.lit(Vec3::NEG_Y),
+        speed: module.lit(100.),
+    };
+
+    // Initialize the total lifetime of the particle, that is
+    // the time for which it's simulated and rendered. This modifier
+    // is almost always required, otherwise the particles will stay
+    // alive forever, and new particles can't be spawned instead.
+    let lifetime = module.lit(2.); // literal value "10.0"
+    let init_lifetime = SetAttributeModifier::new(Attribute::LIFETIME, lifetime);
+
+    // Every frame, add a gravity-like acceleration downward
+    let accel = module.lit(Vec3::new(0., 0., 0.));
+    let update_accel = AccelModifier::new(accel);
+
+    // Create the effect asset
+    let effect = EffectAsset::new(
+        // Maximum number of particles alive at a time
+        32768,
+        // Spawn at a rate of 5 particles per second
+        Spawner::rate(500.0.into()),
+        // Move the expression module into the asset
+        module,
+    )
+    .with_name("MyEffect")
+    .with_simulation_condition(SimulationCondition::WhenVisible)
+    .init(init_pos)
+    .init(init_vel)
+    .init(init_lifetime)
+    .update(update_accel)
+    // Render the particles with a color gradient over their
+    // lifetime. This maps the gradient key 0 to the particle spawn
+    // time, and the gradient key 1 to the particle death (10s).
+    .render(ColorOverLifetimeModifier { gradient });
+
+    // Insert into the asset system
+    let effect_asset = effects.add(effect);
+
+    commands.spawn(ParticleEffectBundle {
+        effect: ParticleEffect::new(effect_asset.clone()),
+        transform: Transform::from_translation(Vec3::ZERO),
+        visibility: Visibility::Hidden,
+        ..Default::default()
+    });
     // PLAYER ENTITY
     commands
         .spawn((
@@ -42,16 +109,33 @@ fn init_player(mut commands: Commands, asset_server: Res<AssetServer>) {
         .with_children(|parent| {
             // Right booster
             parent.spawn((
-                Sprite::from_color(Color::linear_rgb(0.0, 0.0, 1.0), Vec2::new(10.0, 30.0)),
-                Transform::from_xyz(PLAYER_DIM.x / 2.0, -1.0 * PLAYER_DIM.y / 2.0, 0.0),
-                Visibility::Hidden,
+                // Transform::from_xyz(PLAYER_DIM.x / 2.0, -1.0 * PLAYER_DIM.y / 2.0, 0.0),
+                // Visibility::Hidden,
+                ParticleEffectBundle {
+                    effect: ParticleEffect::new(effect_asset.clone()),
+                    transform: Transform::from_xyz(
+                        PLAYER_DIM.x / 2.0,
+                        -1.0 * PLAYER_DIM.y / 2.0,
+                        0.0,
+                    ),
+                    visibility: Visibility::Hidden,
+                    ..Default::default()
+                },
                 RightBooster,
             ));
+
             // Left booster
             parent.spawn((
-                Sprite::from_color(Color::linear_rgb(0.0, 0.0, 1.0), Vec2::new(10.0, 30.0)),
-                Transform::from_xyz(-1.0 * PLAYER_DIM.x / 2.0, -1.0 * PLAYER_DIM.y / 2.0, 0.0),
-                Visibility::Hidden,
+                ParticleEffectBundle {
+                    effect: ParticleEffect::new(effect_asset.clone()),
+                    transform: Transform::from_xyz(
+                        -1.0 * PLAYER_DIM.x / 2.0,
+                        -1.0 * PLAYER_DIM.y / 2.0,
+                        0.0,
+                    ),
+                    visibility: Visibility::Hidden,
+                    ..Default::default()
+                },
                 LeftBooster,
             ));
         });
@@ -65,10 +149,21 @@ fn control_force(
         &mut Visibility,
         (With<LeftBooster>, Without<Player>, Without<RightBooster>),
     >,
+    mut particle: Query<
+        &mut Visibility,
+        (
+            With<ParticleEffect>,
+            Without<Player>,
+            Without<RightBooster>,
+            Without<LeftBooster>,
+        ),
+    >,
 ) {
     let mut right_vis = right_booster.single_mut();
     let mut left_vis = left_booster.single_mut();
     let (mut force, transform) = player.single_mut();
+
+    let mut particle_vis = particle.single_mut();
 
     let stable_force_offset = -100.0;
     let angle = transform.rotation.to_euler(EulerRot::XYZ).2; // Rotation angle of the local
@@ -127,4 +222,10 @@ fn control_force(
     }
 
     *force = force_to_apply;
+
+    if keyboard_input.pressed(KeyCode::KeyS) {
+        *particle_vis = Visibility::Visible;
+    } else {
+        *particle_vis = Visibility::Hidden;
+    }
 }

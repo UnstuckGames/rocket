@@ -3,7 +3,7 @@ use bevy::prelude::*;
 use bevy_hanabi::prelude::*;
 
 mod plugins;
-use plugins::{CameraPlugin, DiagnosticsPlugin, LevelsPlugin, PlayerPlugin};
+use plugins::{CameraPlugin, DiagnosticsPlugin, EffectsPlugin, LevelsPlugin, PlayerPlugin};
 
 const MARGIN: Val = Val::Px(12.);
 
@@ -28,6 +28,12 @@ fn main() {
             HanabiPlugin,
         ))
         .insert_resource(Gravity(Vec2::NEG_Y * GRAVITY))
-        .add_plugins((PlayerPlugin, DiagnosticsPlugin, LevelsPlugin, CameraPlugin))
+        .add_plugins((
+            PlayerPlugin,
+            DiagnosticsPlugin,
+            LevelsPlugin,
+            CameraPlugin,
+            EffectsPlugin,
+        ))
         .run();
 }

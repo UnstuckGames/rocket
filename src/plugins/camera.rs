@@ -33,5 +33,5 @@ fn move_camera(
 
     let Vec3 { x, y, .. } = player.translation;
     let direction = Vec3::new(x, y, camera.translation.z);
-    camera.translation = camera.translation.lerp(direction, time.delta_secs() * 1.);
+    camera.translation = camera.translation.lerp(direction, time.delta_secs() * 2.0);
 }

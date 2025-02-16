@@ -9,3 +9,6 @@ pub use levels::LevelsPlugin;
 
 mod camera;
 pub use camera::CameraPlugin;
+
+mod effects;
+pub use effects::EffectsPlugin;
