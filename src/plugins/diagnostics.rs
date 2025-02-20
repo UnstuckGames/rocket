@@ -14,7 +14,7 @@ pub struct DiagnosticsPlugin;
 
 impl Plugin for DiagnosticsPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, init_diagnostics)
+        app.add_systems(OnExit(AppState::Loading), init_diagnostics)
             .add_systems(Update, run_diagnostics);
     }
 }

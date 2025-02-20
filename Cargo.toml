@@ -1,9 +1,17 @@
 [package]
-name = "avian_test"
+name = "rocket"
 version = "0.1.0"
 edition = "2021"
 
 [dependencies]
 avian2d = "0.2.1"
 bevy = "0.15.2"
+# bevy_collider_gen = "0.4.0"
 bevy_hanabi = "0.14.0"
+bevy_prototype_lyon = "0.13.0"
+edges = "0.7.0"
+
+[dependencies.bevy_collider_gen]
+version = "0.4.0"
+features = ["avian2d", "parallel"]
+default-features = false

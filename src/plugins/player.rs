@@ -1,6 +1,7 @@
+use crate::plugins::assets::GameAssets;
 use crate::*;
 
-// COMPOENENTS
+// COMPONENTS
 #[derive(Component)]
 pub struct Player;
 
@@ -15,15 +16,15 @@ pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, (init_player).chain())
-            .add_systems(Update, control_force);
+        app.add_systems(OnExit(AppState::Loading), init_player)
+            .add_systems(Update, control_force.run_if(in_state(AppState::Running)));
     }
 }
-
 fn init_player(
     mut commands: Commands,
-    asset_server: Res<AssetServer>,
     mut effects: ResMut<Assets<EffectAsset>>,
+    game_assets: Res<GameAssets>,
+    image_assets: Res<Assets<Image>>,
 ) {
     let mut gradient = Gradient::new();
     gradient.add_key(0.0, Vec4::new(1., 0., 0., 1.));
@@ -64,7 +65,7 @@ fn init_player(
     // Create the effect asset
     let effect = EffectAsset::new(
         // Maximum number of particles alive at a time
-        32768, // Spawn at a rate of 5 particles per second
+        32768,   // Spawn at a rate of 5 particles per second
         spawner, // Move the expression module into the asset
         module,
     )
@@ -77,27 +78,43 @@ fn init_player(
     // lifetime. This maps the gradient key 0 to the particle spawn
     // time, and the gradient key 1 to the particle death (10s).
     .render(ColorOverLifetimeModifier { gradient });
-
     // Insert into the asset system
     let effect_asset = effects.add(effect);
 
     // PLAYER ENTITY
+
+    let Some(sprite_handle) = game_assets.image_handles.get("rocket") else {
+        return;
+    };
+    let sprite_image = image_assets.get(sprite_handle).unwrap();
+
+    let collider = AbstractCollidersBuilder::try_from(sprite_image)
+        .unwrap()
+        .convex_polyline()
+        .single()
+        .and_then(AbstractCollider::to_avian)
+        .unwrap();
+
     commands
         .spawn((
             Player,
             RigidBody::Dynamic,
-            Collider::rectangle(PLAYER_DIM.x, PLAYER_DIM.y),
+            collider,
+            // Collider::rectangle(PLAYER_DIM.x, PLAYER_DIM.y),
+            // collider,
             // ColliderDensity(1.0),
             AngularDamping(5.0),
             CenterOfMass::new(COM_LOC.x, COM_LOC.y),
             // Sprite::from_color(Color::linear_rgb(1.0, 0.0, 0.0), PLAYER_DIM),
             Sprite {
-                image: asset_server.load("rocket.png"),
+                // image: asset_server.load("rocket.png"),
+                image: sprite_handle.clone(),
                 ..default()
             },
             Transform::from_xyz(0.0, 0.0, 0.0),
             Mass(4000.0),
             ExternalForce::ZERO,
+            DebugRender::default().with_collider_color(css::VIOLET.into()),
         ))
         .with_children(|parent| {
             // Right booster

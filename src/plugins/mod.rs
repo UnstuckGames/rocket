@@ -12,3 +12,6 @@ pub use camera::CameraPlugin;
 
 mod effects;
 pub use effects::EffectsPlugin;
+
+mod assets;
+pub use assets::AssetsPlugin;
