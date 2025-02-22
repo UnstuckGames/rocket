@@ -1,4 +1,3 @@
-use crate::plugins::assets::GameAssets;
 use crate::*;
 
 // COMPONENTS
@@ -16,71 +15,26 @@ pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(OnExit(AppState::Loading), init_player)
-            .add_systems(Update, control_force.run_if(in_state(AppState::Running)));
+        app.add_systems(Startup, load_player_assets)
+            .add_systems(OnExit(GameState::Loading), spawn_player)
+            .add_systems(
+                Update,
+                (control_player, move_camera_with_player).run_if(in_state(GameState::Running)),
+            );
     }
 }
-fn init_player(
+
+fn load_player_assets(asset_server: Res<AssetServer>, mut game_assets: ResMut<GameAssets>) {
+    game_assets
+        .image_handles
+        .insert("rocket", asset_server.load("rocket.png"));
+}
+
+fn spawn_player(
     mut commands: Commands,
-    mut effects: ResMut<Assets<EffectAsset>>,
     game_assets: Res<GameAssets>,
     image_assets: Res<Assets<Image>>,
 ) {
-    let mut gradient = Gradient::new();
-    gradient.add_key(0.0, Vec4::new(1., 0., 0., 1.));
-    gradient.add_key(1.0, Vec4::ZERO);
-
-    // Create a new expression module
-    let mut module = Module::default();
-
-    // On spawn, randomly initialize the position of the particle
-    // to be over the surface of a sphere of radius 2 units.
-    let init_pos = SetPositionSphereModifier {
-        center: module.lit(Vec3::ZERO),
-        radius: module.lit(1.),
-        dimension: ShapeDimension::Surface,
-    };
-
-    // Also initialize a radial initial velocity to 6 units/sec
-    // away from the (same) sphere center.
-    let init_vel = SetVelocityTangentModifier {
-        origin: module.lit(Vec3::ZERO),
-        axis: module.lit(Vec3::NEG_Y),
-        speed: module.lit(100.),
-    };
-
-    // Initialize the total lifetime of the particle, that is
-    // the time for which it's simulated and rendered. This modifier
-    // is almost always required, otherwise the particles will stay
-    // alive forever, and new particles can't be spawned instead.
-    let lifetime = module.lit(2.); // literal value "10.0"
-    let init_lifetime = SetAttributeModifier::new(Attribute::LIFETIME, lifetime);
-
-    // Every frame, add a gravity-like acceleration downward
-    let accel = module.lit(Vec3::new(0., 0., 0.));
-    let update_accel = AccelModifier::new(accel);
-
-    let mut spawner = Spawner::rate(500.0.into());
-    spawner.set_starts_active(false);
-    // Create the effect asset
-    let effect = EffectAsset::new(
-        // Maximum number of particles alive at a time
-        32768,   // Spawn at a rate of 5 particles per second
-        spawner, // Move the expression module into the asset
-        module,
-    )
-    .with_name("MyEffect")
-    .init(init_pos)
-    .init(init_vel)
-    .init(init_lifetime)
-    .update(update_accel)
-    // Render the particles with a color gradient over their
-    // lifetime. This maps the gradient key 0 to the particle spawn
-    // time, and the gradient key 1 to the particle death (10s).
-    .render(ColorOverLifetimeModifier { gradient });
-    // Insert into the asset system
-    let effect_asset = effects.add(effect);
-
     // PLAYER ENTITY
 
     let Some(sprite_handle) = game_assets.image_handles.get("rocket") else {
@@ -94,6 +48,12 @@ fn init_player(
         .single()
         .and_then(AbstractCollider::to_avian)
         .unwrap();
+
+    let Some(effect_asset) = game_assets.effects_handles.get("boost_particle") else {
+        return;
+    };
+
+    // let effect_asset = effect_assets.get(effect_handle).unwrap();
 
     commands
         .spawn((
@@ -114,7 +74,7 @@ fn init_player(
             Transform::from_xyz(0.0, 0.0, 0.0),
             Mass(4000.0),
             ExternalForce::ZERO,
-            DebugRender::default().with_collider_color(css::VIOLET.into()),
+            // DebugRender::default().with_collider_color(css::VIOLET.into()),
         ))
         .with_children(|parent| {
             // Right booster
@@ -150,17 +110,10 @@ fn init_player(
         });
 }
 
-fn control_force(
+fn control_player(
     keyboard_input: Res<ButtonInput<KeyCode>>,
     mut player: Query<(&mut ExternalForce, &Transform), With<Player>>,
-    mut right_booster: Query<&mut Visibility, (With<RightBooster>, Without<Player>)>,
-    mut left_booster: Query<
-        &mut Visibility,
-        (With<LeftBooster>, Without<Player>, Without<RightBooster>),
-    >,
 ) {
-    let mut right_vis = right_booster.single_mut();
-    let mut left_vis = left_booster.single_mut();
     let (mut force, transform) = player.single_mut();
 
     let stable_force_offset = -100.0;
@@ -208,4 +161,21 @@ fn control_force(
     }
 
     *force = force_to_apply;
+}
+
+fn move_camera_with_player(
+    mut camera: Query<&mut Transform, (With<Camera2d>, Without<Player>)>,
+    player: Query<&Transform, (With<Player>, Without<Camera2d>)>,
+    time: Res<Time>,
+) {
+    let Ok(mut camera) = camera.get_single_mut() else {
+        return;
+    };
+    let Ok(player) = player.get_single() else {
+        return;
+    };
+
+    let Vec3 { x, y, .. } = player.translation;
+    let direction = Vec3::new(x, y, camera.translation.z);
+    camera.translation = camera.translation.lerp(direction, time.delta_secs() * 2.0);
 }

@@ -1,12 +1,18 @@
-use crate::plugins::assets::GameAssets;
 use crate::*;
 
 pub struct LevelsPlugin;
 
 impl Plugin for LevelsPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(OnExit(AppState::Loading), display_level);
+        app.add_systems(Startup, load_level_assets)
+            .add_systems(OnExit(GameState::Loading), display_level);
     }
+}
+
+fn load_level_assets(asset_server: Res<AssetServer>, mut game_assets: ResMut<GameAssets>) {
+    game_assets
+        .image_handles
+        .insert("terrain", asset_server.load("terrain.png"));
 }
 
 fn display_level(
