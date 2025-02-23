@@ -2,7 +2,6 @@ use avian2d::prelude::*;
 use bevy::{asset::LoadState, prelude::*};
 use bevy_collider_gen::prelude::*;
 use bevy_hanabi::prelude::*;
-use bevy_prototype_lyon::prelude::*;
 use std::collections::HashMap;
 
 mod plugins;
@@ -48,8 +47,7 @@ fn main() {
                 .set(ImagePlugin::default_nearest()),
             PhysicsPlugins::default(),
             HanabiPlugin,
-            // PhysicsDebugPlugin::default(),
-            ShapePlugin,
+            PhysicsDebugPlugin::default(),
         ))
         .init_state::<GameState>()
         .insert_resource(Gravity(Vec2::NEG_Y * GRAVITY))

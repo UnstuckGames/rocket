@@ -5,17 +5,17 @@ pub struct LevelsPlugin;
 impl Plugin for LevelsPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, load_level_assets)
-            .add_systems(OnExit(GameState::Loading), display_level);
+            .add_systems(OnExit(GameState::Loading), spawn_level);
     }
 }
 
 fn load_level_assets(asset_server: Res<AssetServer>, mut game_assets: ResMut<GameAssets>) {
     game_assets
         .image_handles
-        .insert("terrain", asset_server.load("terrain.png"));
+        .insert("terrain", asset_server.load("test_level_bottom.png"));
 }
 
-fn display_level(
+fn spawn_level(
     mut commands: Commands,
     game_assets: Res<GameAssets>,
     image_assets: Res<Assets<Image>>,
@@ -36,9 +36,7 @@ fn display_level(
 
     commands.spawn((
         RigidBody::Static,
-        // Collider::rectangle(GROUND_DIM.x, GROUND_DIM.y),
         collider,
-        // Sprite::from_color(Color::linear_rgb(0.0, 1.0, 0.0), GROUND_DIM),
         Sprite {
             image: sprite_handle.clone(),
             ..default()

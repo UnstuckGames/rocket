@@ -53,21 +53,14 @@ fn spawn_player(
         return;
     };
 
-    // let effect_asset = effect_assets.get(effect_handle).unwrap();
-
     commands
         .spawn((
             Player,
             RigidBody::Dynamic,
             collider,
-            // Collider::rectangle(PLAYER_DIM.x, PLAYER_DIM.y),
-            // collider,
-            // ColliderDensity(1.0),
             AngularDamping(5.0),
             CenterOfMass::new(COM_LOC.x, COM_LOC.y),
-            // Sprite::from_color(Color::linear_rgb(1.0, 0.0, 0.0), PLAYER_DIM),
             Sprite {
-                // image: asset_server.load("rocket.png"),
                 image: sprite_handle.clone(),
                 ..default()
             },
