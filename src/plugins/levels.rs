@@ -12,7 +12,8 @@ impl Plugin for LevelsPlugin {
 fn load_level_assets(asset_server: Res<AssetServer>, mut game_assets: ResMut<GameAssets>) {
     game_assets
         .image_handles
-        .insert("terrain", asset_server.load("test_level_bottom.png"));
+        // .insert("terrain", asset_server.load("test_level_bottom_multi.png"));
+        .insert("terrain", asset_server.load("level_1.png"));
 }
 
 fn spawn_level(
@@ -27,20 +28,29 @@ fn spawn_level(
     };
     let sprite_image = image_assets.get(sprite_handle).unwrap();
 
-    let collider = AbstractCollidersBuilder::try_from(sprite_image)
+    let colliders: Vec<Collider> = AbstractCollidersBuilder::try_from(sprite_image)
         .unwrap()
-        .heightfield()
-        .single()
-        .and_then(AbstractCollider::to_avian)
-        .unwrap();
+        .polyline()
+        .multiple()
+        // .single()
+        .into_iter()
+        .map(|collider| AbstractCollider::to_avian(collider).unwrap())
+        .collect();
 
-    commands.spawn((
-        RigidBody::Static,
-        collider,
-        Sprite {
-            image: sprite_handle.clone(),
-            ..default()
-        },
-        Transform::from_xyz(0.0, -200.0, 0.0),
-    ));
+    commands
+        .spawn((
+            RigidBody::Static,
+            Sprite {
+                image: sprite_handle.clone(),
+                ..default()
+            },
+            Transform::from_xyz(0.0, -200.0, 0.0),
+            Restitution::new(0.5).with_combine_rule(CoefficientCombine::Average),
+            Friction::new(0.05),
+        ))
+        .with_children(|child| {
+            colliders.iter().for_each(|collider| {
+                child.spawn((collider.clone(), Transform::from_xyz(0., 0., 0.)));
+            })
+        });
 }

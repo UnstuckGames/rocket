@@ -19,7 +19,13 @@ impl Plugin for PlayerPlugin {
             .add_systems(OnExit(GameState::Loading), spawn_player)
             .add_systems(
                 Update,
-                (control_player, move_camera_with_player).run_if(in_state(GameState::Running)),
+                (control_player, print_collisions).run_if(in_state(GameState::Running)),
+            )
+            .add_systems(
+                PostUpdate,
+                move_camera_with_player
+                    .before(TransformSystem::TransformPropagate)
+                    .run_if(in_state(GameState::Running)),
             );
     }
 }
@@ -27,7 +33,7 @@ impl Plugin for PlayerPlugin {
 fn load_player_assets(asset_server: Res<AssetServer>, mut game_assets: ResMut<GameAssets>) {
     game_assets
         .image_handles
-        .insert("rocket", asset_server.load("rocket.png"));
+        .insert("rocket", asset_server.load("rocket_test.png"));
 }
 
 fn spawn_player(
@@ -44,7 +50,7 @@ fn spawn_player(
 
     let collider = AbstractCollidersBuilder::try_from(sprite_image)
         .unwrap()
-        .convex_polyline()
+        .convex_hull()
         .single()
         .and_then(AbstractCollider::to_avian)
         .unwrap();
@@ -57,14 +63,17 @@ fn spawn_player(
         .spawn((
             Player,
             RigidBody::Dynamic,
-            collider,
-            AngularDamping(5.0),
+            // collider,
+            Collider::capsule(12.5, 10.),
+            AngularDamping(12.0),
             CenterOfMass::new(COM_LOC.x, COM_LOC.y),
+            Restitution::new(0.5).with_combine_rule(CoefficientCombine::Average),
+            Friction::new(0.05),
             Sprite {
                 image: sprite_handle.clone(),
                 ..default()
             },
-            Transform::from_xyz(0.0, 0.0, 0.0),
+            Transform::from_xyz(-1800.0, 1600.0, 0.0),
             Mass(4000.0),
             ExternalForce::ZERO,
             // DebugRender::default().with_collider_color(css::VIOLET.into()),
@@ -109,7 +118,7 @@ fn control_player(
 ) {
     let (mut force, transform) = player.single_mut();
 
-    let stable_force_offset = -100.0;
+    let stable_force_offset = -50.0;
     let angle = transform.rotation.to_euler(EulerRot::XYZ).2; // Rotation angle of the local
                                                               // coordinate system of the
                                                               // player
@@ -170,5 +179,16 @@ fn move_camera_with_player(
 
     let Vec3 { x, y, .. } = player.translation;
     let direction = Vec3::new(x, y, camera.translation.z);
-    camera.translation = camera.translation.lerp(direction, time.delta_secs() * 2.0);
+    camera.translation = camera.translation.lerp(direction, time.delta_secs() * 10.0);
+}
+
+fn print_collisions(mut collision_event_reader: EventReader<Collision>) {
+    for Collision(contacts) in collision_event_reader.read() {
+        if contacts.total_normal_impulse > 50_000. {
+            println!(
+                "Entities {} and {} are colliding with impulse {}.",
+                contacts.entity1, contacts.entity2, contacts.total_normal_impulse
+            )
+        };
+    }
 }

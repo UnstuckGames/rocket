@@ -12,44 +12,32 @@ impl Plugin for EffectsPlugin {
 
 fn init_effects(mut effects: ResMut<Assets<EffectAsset>>, mut game_assets: ResMut<GameAssets>) {
     let mut gradient = Gradient::new();
-    gradient.add_key(0.0, Vec4::new(1., 0., 0., 1.));
+    gradient.add_key(0.0, Srgba::hex("#49e7ec").unwrap().to_vec4());
     gradient.add_key(1.0, Vec4::ZERO);
 
-    // Create a new expression module
     let mut module = Module::default();
 
-    // On spawn, randomly initialize the position of the particle
-    // to be over the surface of a sphere of radius 2 units.
     let init_pos = SetPositionSphereModifier {
         center: module.lit(Vec3::ZERO),
         radius: module.lit(1.),
         dimension: ShapeDimension::Surface,
     };
 
-    // Also initialize a radial initial velocity to 6 units/sec
-    // away from the (same) sphere center.
     let init_vel = SetVelocityTangentModifier {
         origin: module.lit(Vec3::ZERO),
         axis: module.lit(Vec3::NEG_Y),
-        speed: module.lit(100.),
+        speed: module.lit(200.),
     };
 
-    // Initialize the total lifetime of the particle, that is
-    // the time for which it's simulated and rendered. This modifier
-    // is almost always required, otherwise the particles will stay
-    // alive forever, and new particles can't be spawned instead.
     let lifetime = module.lit(2.); // literal value "10.0"
     let init_lifetime = SetAttributeModifier::new(Attribute::LIFETIME, lifetime);
 
-    // Every frame, add a gravity-like acceleration downward
     let accel = module.lit(Vec3::new(0., 0., 0.));
     let update_accel = AccelModifier::new(accel);
 
-    let mut spawner = Spawner::rate(500.0.into());
+    let mut spawner = Spawner::rate(1000.0.into());
     spawner.set_starts_active(false);
-    // Create the effect asset
     let effect = EffectAsset::new(
-        // Maximum number of particles alive at a time
         32768,   // Spawn at a rate of 5 particles per second
         spawner, // Move the expression module into the asset
         module,
@@ -63,7 +51,6 @@ fn init_effects(mut effects: ResMut<Assets<EffectAsset>>, mut game_assets: ResMu
     // lifetime. This maps the gradient key 0 to the particle spawn
     // time, and the gradient key 1 to the particle death (10s).
     .render(ColorOverLifetimeModifier { gradient });
-    // Insert into the asset system
     let effect_handle = effects.add(effect);
 
     game_assets

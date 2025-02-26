@@ -9,3 +9,6 @@ pub use levels::LevelsPlugin;
 
 mod effects;
 pub use effects::EffectsPlugin;
+
+mod ui;
+pub use ui::UIPlugin;

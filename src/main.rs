@@ -1,26 +1,37 @@
 use avian2d::prelude::*;
-use bevy::{asset::LoadState, prelude::*};
+use bevy::{asset::LoadState, color::palettes::tailwind, color::*, prelude::*};
 use bevy_collider_gen::prelude::*;
 use bevy_hanabi::prelude::*;
 use std::collections::HashMap;
 
 mod plugins;
-use plugins::{DiagnosticsPlugin, EffectsPlugin, LevelsPlugin, PlayerPlugin};
+use plugins::{DiagnosticsPlugin, EffectsPlugin, LevelsPlugin, PlayerPlugin, UIPlugin};
 
 // STATE, ASSET AND CAMERA MANAGEMENT ARE HANDLED IN THIS FILE!
 
 const MARGIN: Val = Val::Px(12.);
-const PLAYER_DIM: Vec2 = Vec2::new(50.0, 80.0);
-const COM_LOC: Vec2 = Vec2::new(0.0, -40.0); // Center of mass location
+const PLAYER_DIM: Vec2 = Vec2::new(25.0, 32.0);
+const COM_LOC: Vec2 = Vec2::new(0.0, -20.0); // Center of mass location
 const SET_FORCE: f32 = 5.0e6;
 const STABLE_FORCE: f32 = 1.76e6;
 const GRAVITY: f32 = 1.0e3;
 
+// #2B0F54
+// #ab1f65
+// #ff4f69
+// #fff7f8
+// #ff8142
+// #ffda45
+// #3368dc
+// #49e7ec
+
 #[derive(States, Debug, Clone, Eq, PartialEq, Hash, Default)]
 pub enum GameState {
     #[default]
+    Splash,
     Loading,
     Running,
+    Menu,
 }
 
 #[derive(Resource, Default)]
@@ -45,16 +56,27 @@ fn main() {
                     ..default()
                 })
                 .set(ImagePlugin::default_nearest()),
-            PhysicsPlugins::default(),
+            PhysicsPlugins::default().set(PhysicsInterpolationPlugin::interpolate_all()),
             HanabiPlugin,
             PhysicsDebugPlugin::default(),
         ))
+        // STATE MANAGEMENT
         .init_state::<GameState>()
+        .enable_state_scoped_entities::<GameState>()
+        // RESOURCE MANAGEMENT
         .insert_resource(Gravity(Vec2::NEG_Y * GRAVITY))
         .insert_resource(GameAssets::default())
+        // SYSTEMS AND PLUGINS
+        .insert_resource(ClearColor(Srgba::hex("#ff4f69").unwrap().into()))
+        .add_systems(OnEnter(GameState::Splash), spawn_camera)
         .add_systems(Update, check_assets.run_if(in_state(GameState::Loading)))
-        .add_systems(OnExit(GameState::Loading), spawn_camera)
-        .add_plugins((PlayerPlugin, DiagnosticsPlugin, LevelsPlugin, EffectsPlugin))
+        .add_plugins((
+            PlayerPlugin,
+            DiagnosticsPlugin,
+            LevelsPlugin,
+            EffectsPlugin,
+            UIPlugin,
+        ))
         .run();
 }
 
