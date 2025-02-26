@@ -10,6 +10,14 @@ pub struct RightBooster;
 #[derive(Component)]
 pub struct LeftBooster;
 
+#[derive(Component)]
+struct PreviousVelocity {
+    prev_velocity: LinearVelocity,
+}
+
+#[derive(Component)]
+struct Health(f32);
+
 // PLUGIN
 pub struct PlayerPlugin;
 
@@ -19,7 +27,9 @@ impl Plugin for PlayerPlugin {
             .add_systems(OnExit(GameState::Loading), spawn_player)
             .add_systems(
                 Update,
-                (control_player, print_collisions).run_if(in_state(GameState::Running)),
+                (control_player, handle_damage)
+                    .chain()
+                    .run_if(in_state(GameState::Running)),
             )
             .add_systems(
                 PostUpdate,
@@ -36,24 +46,12 @@ fn load_player_assets(asset_server: Res<AssetServer>, mut game_assets: ResMut<Ga
         .insert("rocket", asset_server.load("rocket_test.png"));
 }
 
-fn spawn_player(
-    mut commands: Commands,
-    game_assets: Res<GameAssets>,
-    image_assets: Res<Assets<Image>>,
-) {
+fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
     // PLAYER ENTITY
 
     let Some(sprite_handle) = game_assets.image_handles.get("rocket") else {
         return;
     };
-    let sprite_image = image_assets.get(sprite_handle).unwrap();
-
-    let collider = AbstractCollidersBuilder::try_from(sprite_image)
-        .unwrap()
-        .convex_hull()
-        .single()
-        .and_then(AbstractCollider::to_avian)
-        .unwrap();
 
     let Some(effect_asset) = game_assets.effects_handles.get("boost_particle") else {
         return;
@@ -63,12 +61,15 @@ fn spawn_player(
         .spawn((
             Player,
             RigidBody::Dynamic,
-            // collider,
             Collider::capsule(12.5, 10.),
             AngularDamping(12.0),
             CenterOfMass::new(COM_LOC.x, COM_LOC.y),
             Restitution::new(0.5).with_combine_rule(CoefficientCombine::Average),
             Friction::new(0.05),
+            PreviousVelocity {
+                prev_velocity: LinearVelocity::ZERO,
+            },
+            Health(100.0),
             Sprite {
                 image: sprite_handle.clone(),
                 ..default()
@@ -76,13 +77,10 @@ fn spawn_player(
             Transform::from_xyz(-1800.0, 1600.0, 0.0),
             Mass(4000.0),
             ExternalForce::ZERO,
-            // DebugRender::default().with_collider_color(css::VIOLET.into()),
         ))
         .with_children(|parent| {
             // Right booster
             parent.spawn((
-                // Transform::from_xyz(PLAYER_DIM.x / 2.0, -1.0 * PLAYER_DIM.y / 2.0, 0.0),
-                // Visibility::Hidden,
                 ParticleEffectBundle {
                     effect: ParticleEffect::new(effect_asset.clone()),
                     transform: Transform::from_xyz(
@@ -182,13 +180,19 @@ fn move_camera_with_player(
     camera.translation = camera.translation.lerp(direction, time.delta_secs() * 10.0);
 }
 
-fn print_collisions(mut collision_event_reader: EventReader<Collision>) {
-    for Collision(contacts) in collision_event_reader.read() {
-        if contacts.total_normal_impulse > 50_000. {
-            println!(
-                "Entities {} and {} are colliding with impulse {}.",
-                contacts.entity1, contacts.entity2, contacts.total_normal_impulse
-            )
-        };
-    }
+fn handle_damage(
+    mut player: Query<(&mut PreviousVelocity, &LinearVelocity, &mut Health), With<Player>>,
+) {
+    let (mut prev_velocity, curr_velocity, mut health) = player.single_mut();
+
+    let delta_v =
+        (prev_velocity.prev_velocity.as_dvec2() - curr_velocity.as_dvec2()).length() as f32;
+
+    if delta_v > 300.0 {
+        health.0 -= delta_v / 300.0;
+        println!("Previous Velocity {:?}", delta_v);
+        println!("Health {}", health.0);
+    };
+
+    prev_velocity.prev_velocity = *curr_velocity;
 }

@@ -58,7 +58,7 @@ fn main() {
                 .set(ImagePlugin::default_nearest()),
             PhysicsPlugins::default().set(PhysicsInterpolationPlugin::interpolate_all()),
             HanabiPlugin,
-            PhysicsDebugPlugin::default(),
+            // PhysicsDebugPlugin::default(),
         ))
         // STATE MANAGEMENT
         .init_state::<GameState>()
