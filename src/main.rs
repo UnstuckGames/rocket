@@ -1,11 +1,13 @@
 use avian2d::prelude::*;
-use bevy::{asset::LoadState, color::palettes::tailwind, color::*, prelude::*};
+use bevy::{asset::LoadState, color::*, prelude::*};
 use bevy_collider_gen::prelude::*;
 use bevy_hanabi::prelude::*;
 use std::collections::HashMap;
 
 mod plugins;
-use plugins::{DiagnosticsPlugin, EffectsPlugin, LevelsPlugin, PlayerPlugin, UIPlugin};
+use plugins::{
+    DiagnosticsPlugin, EffectsPlugin, LevelsPlugin, PlayerPlugin, SplashPlugin, UIPlugin,
+};
 
 // STATE, ASSET AND CAMERA MANAGEMENT ARE HANDLED IN THIS FILE!
 
@@ -16,7 +18,8 @@ const SET_FORCE: f32 = 5.0e6;
 const STABLE_FORCE: f32 = 1.76e6;
 const GRAVITY: f32 = 1.0e3;
 
-// #2B0F54
+// COLOR SCHEME
+// #2b0f54
 // #ab1f65
 // #ff4f69
 // #fff7f8
@@ -76,6 +79,7 @@ fn main() {
             LevelsPlugin,
             EffectsPlugin,
             UIPlugin,
+            SplashPlugin,
         ))
         .run();
 }
