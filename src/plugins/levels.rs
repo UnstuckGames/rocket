@@ -5,7 +5,7 @@ pub struct LevelsPlugin;
 impl Plugin for LevelsPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, load_level_assets)
-            .add_systems(OnExit(GameState::Loading), spawn_level);
+            .add_systems(OnExit(AppState::Loading), spawn_level);
     }
 }
 
@@ -47,6 +47,7 @@ fn spawn_level(
             Transform::from_xyz(0.0, -200.0, 0.0),
             Restitution::new(0.5).with_combine_rule(CoefficientCombine::Average),
             Friction::new(0.05),
+            StateScoped(AppState::Game),
         ))
         .with_children(|child| {
             colliders.iter().for_each(|collider| {

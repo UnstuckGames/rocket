@@ -9,7 +9,6 @@ pub struct RightBooster;
 
 #[derive(Component)]
 pub struct LeftBooster;
-
 #[derive(Component)]
 struct PreviousVelocity {
     prev_velocity: LinearVelocity,
@@ -24,18 +23,18 @@ pub struct PlayerPlugin;
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, load_player_assets)
-            .add_systems(OnExit(GameState::Loading), spawn_player)
+            .add_systems(OnExit(AppState::Loading), spawn_player)
             .add_systems(
                 Update,
                 (control_player, handle_damage)
                     .chain()
-                    .run_if(in_state(GameState::Running)),
+                    .run_if(in_state(AppState::Game)),
             )
             .add_systems(
                 PostUpdate,
                 move_camera_with_player
                     .before(TransformSystem::TransformPropagate)
-                    .run_if(in_state(GameState::Running)),
+                    .run_if(in_state(AppState::Game)),
             );
     }
 }
@@ -77,6 +76,7 @@ fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
             Transform::from_xyz(-1800.0, 1600.0, 0.0),
             Mass(4000.0),
             ExternalForce::ZERO,
+            StateScoped(AppState::Game),
         ))
         .with_children(|parent| {
             // Right booster

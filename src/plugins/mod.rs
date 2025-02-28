@@ -13,5 +13,5 @@ pub use effects::EffectsPlugin;
 mod ui;
 pub use ui::UIPlugin;
 
-mod splash;
-pub use splash::SplashPlugin;
+mod menu;
+pub use menu::MenuPlugin;

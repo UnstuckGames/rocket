@@ -5,9 +5,7 @@ use bevy_hanabi::prelude::*;
 use std::collections::HashMap;
 
 mod plugins;
-use plugins::{
-    DiagnosticsPlugin, EffectsPlugin, LevelsPlugin, PlayerPlugin, SplashPlugin, UIPlugin,
-};
+use plugins::{DiagnosticsPlugin, EffectsPlugin, LevelsPlugin, MenuPlugin, PlayerPlugin, UIPlugin};
 
 // STATE, ASSET AND CAMERA MANAGEMENT ARE HANDLED IN THIS FILE!
 
@@ -29,12 +27,19 @@ const GRAVITY: f32 = 1.0e3;
 // #49e7ec
 
 #[derive(States, Debug, Clone, Eq, PartialEq, Hash, Default)]
-pub enum GameState {
+pub enum AppState {
     #[default]
     Splash,
     Loading,
+    Game,
+}
+
+#[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Hash, SubStates)]
+#[source(AppState = AppState::Game)]
+pub enum GameState {
+    #[default]
     Running,
-    Menu,
+    Paused,
 }
 
 #[derive(Resource, Default)]
@@ -64,22 +69,24 @@ fn main() {
             // PhysicsDebugPlugin::default(),
         ))
         // STATE MANAGEMENT
-        .init_state::<GameState>()
+        .init_state::<AppState>()
+        .add_sub_state::<GameState>()
+        .enable_state_scoped_entities::<AppState>()
         .enable_state_scoped_entities::<GameState>()
         // RESOURCE MANAGEMENT
         .insert_resource(Gravity(Vec2::NEG_Y * GRAVITY))
         .insert_resource(GameAssets::default())
         // SYSTEMS AND PLUGINS
         .insert_resource(ClearColor(Srgba::hex("#ff4f69").unwrap().into()))
-        .add_systems(OnEnter(GameState::Splash), spawn_camera)
-        .add_systems(Update, check_assets.run_if(in_state(GameState::Loading)))
+        .add_systems(Startup, spawn_camera)
+        .add_systems(Update, check_assets.run_if(in_state(AppState::Loading)))
         .add_plugins((
             PlayerPlugin,
             DiagnosticsPlugin,
             LevelsPlugin,
             EffectsPlugin,
             UIPlugin,
-            SplashPlugin,
+            MenuPlugin,
         ))
         .run();
 }
@@ -87,8 +94,9 @@ fn main() {
 fn check_assets(
     asset_server: Res<AssetServer>,
     game_assets: Res<GameAssets>,
-    mut state: ResMut<NextState<GameState>>,
+    mut state: ResMut<NextState<AppState>>,
 ) {
+    println!("Loading!");
     let all_images_loaded = game_assets.image_handles.values().all(|handle| {
         asset_server
             .get_load_state(handle)
@@ -96,7 +104,7 @@ fn check_assets(
     });
     if all_images_loaded {
         println!("ASSETS LOADED!");
-        state.set(GameState::Running);
+        state.set(AppState::Game);
     } else {
         println!("not loaded yet");
     }

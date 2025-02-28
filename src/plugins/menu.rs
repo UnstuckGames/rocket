@@ -1,21 +1,17 @@
+use crate::plugins::ui::{ExitButton, PlayButton};
 use crate::*;
 
-#[derive(Component)]
-struct PlayButton;
+pub struct MenuPlugin;
 
-#[derive(Component)]
-struct ExitButton;
-
-pub struct SplashPlugin;
-
-impl Plugin for SplashPlugin {
+impl Plugin for MenuPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(OnEnter(GameState::Splash), spawn_splash_screen)
-            .add_systems(Update, (button_system).run_if(in_state(GameState::Splash)));
+        app.add_systems(OnEnter(AppState::Splash), spawn_splash_screen)
+            .add_systems(Update, splash_buttons.run_if(in_state(AppState::Splash)));
     }
 }
 
 fn spawn_splash_screen(mut commands: Commands) {
+    println!("Splash!");
     commands
         .spawn((
             Node {
@@ -26,7 +22,7 @@ fn spawn_splash_screen(mut commands: Commands) {
                 flex_direction: FlexDirection::Column,
                 ..default()
             },
-            StateScoped(GameState::Splash),
+            StateScoped(AppState::Splash),
         ))
         .with_children(|p| {
             p.spawn(Node {
@@ -50,7 +46,6 @@ fn spawn_splash_screen(mut commands: Commands) {
             .with_children(|p| {
                 p.spawn((
                     PlayButton,
-                    Button,
                     Node {
                         width: Val::Px(150.0),
                         height: Val::Px(65.0),
@@ -75,7 +70,6 @@ fn spawn_splash_screen(mut commands: Commands) {
 
                 p.spawn((
                     ExitButton,
-                    Button,
                     Node {
                         width: Val::Px(150.0),
                         height: Val::Px(65.0),
@@ -101,12 +95,12 @@ fn spawn_splash_screen(mut commands: Commands) {
         });
 }
 
-fn button_system(
+fn splash_buttons(
     mut play_query: Query<
         (&Interaction, &mut BackgroundColor),
         (Changed<Interaction>, With<PlayButton>),
     >,
-    mut next: ResMut<NextState<GameState>>,
+    mut state: ResMut<NextState<AppState>>,
     mut exit_query: Query<
         (&Interaction, &mut BackgroundColor),
         (Changed<Interaction>, With<ExitButton>, Without<PlayButton>),
@@ -116,7 +110,7 @@ fn button_system(
     for (interaction, mut color) in &mut play_query {
         match *interaction {
             Interaction::Pressed => {
-                next.set(GameState::Loading);
+                state.set(AppState::Loading);
             }
             Interaction::Hovered => {
                 *color = Srgba::hex("#49e7ec").unwrap().into();
