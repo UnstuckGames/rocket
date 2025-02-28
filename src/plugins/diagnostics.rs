@@ -1,4 +1,4 @@
-use crate::plugins::player::Player;
+use crate::plugins::{player::Player, ui::HUD};
 use crate::*;
 use avian2d::math::PI;
 
@@ -14,48 +14,34 @@ pub struct DiagnosticsPlugin;
 
 impl Plugin for DiagnosticsPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(OnExit(AppState::Loading), init_diagnostics)
+        app.add_systems(OnEnter(AppState::Game), spawn_diagnostics)
             .add_systems(Update, run_diagnostics.run_if(in_state(AppState::Game)));
     }
 }
 
-fn init_diagnostics(mut commands: Commands) {
-    // UI
-    // Top node fills screen
-    // May want to move this parent node to the UI plugin file
-    commands
-        .spawn((Node {
-            // fill the entire window
-            width: Val::Percent(100.),
-            height: Val::Percent(100.),
-            flex_direction: FlexDirection::Column,
-            align_items: AlignItems::Start,
-            padding: UiRect::all(MARGIN),
-            row_gap: MARGIN,
-            ..Default::default()
-        },))
-        .with_children(|parent| {
-            // Player diagnostic
-            parent.spawn((
-                Text::new(""),
-                TextFont {
-                    font_size: 12.0,
-                    ..default()
-                },
-                TextLayout::new_with_justify(JustifyText::Left),
-                PlayerText,
-            ));
-            // Force diagnostic
-            parent.spawn((
-                Text::new(""),
-                TextFont {
-                    font_size: 12.0,
-                    ..default()
-                },
-                TextLayout::new_with_justify(JustifyText::Left),
-                ForceText,
-            ));
-        });
+fn spawn_diagnostics(mut commands: Commands, hud: Res<HUD>) {
+    commands.entity(hud.hud).with_children(|parent| {
+        // Player diagnostic
+        parent.spawn((
+            Text::new(""),
+            TextFont {
+                font_size: 12.0,
+                ..default()
+            },
+            TextLayout::new_with_justify(JustifyText::Left),
+            PlayerText,
+        ));
+        // Force diagnostic
+        parent.spawn((
+            Text::new(""),
+            TextFont {
+                font_size: 12.0,
+                ..default()
+            },
+            TextLayout::new_with_justify(JustifyText::Left),
+            ForceText,
+        ));
+    });
 }
 
 fn run_diagnostics(

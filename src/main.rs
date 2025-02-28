@@ -58,7 +58,7 @@ fn main() {
             DefaultPlugins
                 .set(WindowPlugin {
                     primary_window: Some(Window {
-                        title: "Rocket".into(),
+                        title: "Little Rocket Game".into(),
                         ..default()
                     }),
                     ..default()
@@ -82,7 +82,7 @@ fn main() {
         .add_systems(Update, check_assets.run_if(in_state(AppState::Loading)))
         .add_plugins((
             PlayerPlugin,
-            DiagnosticsPlugin,
+            // DiagnosticsPlugin,
             LevelsPlugin,
             EffectsPlugin,
             UIPlugin,

@@ -10,12 +10,10 @@ pub struct RightBooster;
 #[derive(Component)]
 pub struct LeftBooster;
 #[derive(Component)]
-struct PreviousVelocity {
-    prev_velocity: LinearVelocity,
-}
+struct PreviousVelocity(LinearVelocity);
 
 #[derive(Component)]
-struct Health(f32);
+pub struct Health(pub f32);
 
 // PLUGIN
 pub struct PlayerPlugin;
@@ -65,9 +63,7 @@ fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
             CenterOfMass::new(COM_LOC.x, COM_LOC.y),
             Restitution::new(0.5).with_combine_rule(CoefficientCombine::Average),
             Friction::new(0.05),
-            PreviousVelocity {
-                prev_velocity: LinearVelocity::ZERO,
-            },
+            PreviousVelocity(LinearVelocity::ZERO),
             Health(100.0),
             Sprite {
                 image: sprite_handle.clone(),
@@ -182,17 +178,21 @@ fn move_camera_with_player(
 
 fn handle_damage(
     mut player: Query<(&mut PreviousVelocity, &LinearVelocity, &mut Health), With<Player>>,
+    mut app_state: ResMut<NextState<AppState>>,
 ) {
     let (mut prev_velocity, curr_velocity, mut health) = player.single_mut();
 
-    let delta_v =
-        (prev_velocity.prev_velocity.as_dvec2() - curr_velocity.as_dvec2()).length() as f32;
+    let delta_v = (prev_velocity.0.as_dvec2() - curr_velocity.as_dvec2()).length() as f32;
 
     if delta_v > 300.0 {
-        health.0 -= delta_v / 300.0;
-        println!("Previous Velocity {:?}", delta_v);
-        println!("Health {}", health.0);
+        health.0 = (health.0 - delta_v / 300.0).clamp(0.0, 100.0);
+        println!("Delta V: {:?}", delta_v);
+        println!("Health: {}", health.0);
+
+        if health.0 == 0.0 {
+            app_state.set(AppState::Splash);
+        }
     };
 
-    prev_velocity.prev_velocity = *curr_velocity;
+    prev_velocity.0 = *curr_velocity;
 }
