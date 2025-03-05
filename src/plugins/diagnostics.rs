@@ -82,3 +82,19 @@ fn run_diagnostics(
         }
     }
 }
+
+fn print_resources(world: &World) {
+    let components = world.components();
+
+    let mut r: Vec<_> = world
+        .storages()
+        .resources
+        .iter()
+        .map(|(id, _)| components.get_info(id).unwrap())
+        .map(|info| info.name())
+        .collect();
+
+    // sort list alphebetically
+    r.sort();
+    r.iter().for_each(|name| println!("{}", name));
+}

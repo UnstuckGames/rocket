@@ -5,7 +5,9 @@ use bevy_hanabi::prelude::*;
 use std::collections::HashMap;
 
 mod plugins;
-use plugins::{DiagnosticsPlugin, EffectsPlugin, LevelsPlugin, MenuPlugin, PlayerPlugin, UIPlugin};
+use plugins::{DiagnosticsPlugin, EffectsPlugin, LevelsPlugin, PlayerPlugin, UIPlugin};
+
+mod elements;
 
 // STATE, ASSET AND CAMERA MANAGEMENT ARE HANDLED IN THIS FILE!
 
@@ -26,7 +28,13 @@ const GRAVITY: f32 = 1.0e3;
 // #3368dc
 // #49e7ec
 
-#[derive(States, Debug, Clone, Eq, PartialEq, Hash, Default)]
+#[derive(Clone, Copy)]
+pub enum StateType {
+    App(AppState),
+    Game(GameState),
+}
+
+#[derive(States, Debug, Clone, Copy, Eq, PartialEq, Hash, Default)]
 pub enum AppState {
     #[default]
     Splash,
@@ -40,12 +48,14 @@ pub enum GameState {
     #[default]
     Running,
     Paused,
+    Lose,
 }
 
 #[derive(Resource, Default)]
 pub struct GameAssets {
     pub image_handles: HashMap<&'static str, Handle<Image>>,
     pub effects_handles: HashMap<&'static str, Handle<EffectAsset>>,
+    // pub ui_assets
 }
 
 #[derive(Component)]
@@ -54,6 +64,9 @@ struct MainCamera;
 
 fn main() {
     App::new()
+        //
+        // DEPENDENCY PLUGINS
+        //
         .add_plugins((
             DefaultPlugins
                 .set(WindowPlugin {
@@ -66,27 +79,37 @@ fn main() {
                 .set(ImagePlugin::default_nearest()),
             PhysicsPlugins::default().set(PhysicsInterpolationPlugin::interpolate_all()),
             HanabiPlugin,
-            // PhysicsDebugPlugin::default(),
+            PhysicsDebugPlugin::default(),
         ))
+        //
         // STATE MANAGEMENT
+        //
         .init_state::<AppState>()
         .add_sub_state::<GameState>()
         .enable_state_scoped_entities::<AppState>()
         .enable_state_scoped_entities::<GameState>()
+        //
         // RESOURCE MANAGEMENT
+        //
         .insert_resource(Gravity(Vec2::NEG_Y * GRAVITY))
         .insert_resource(GameAssets::default())
-        // SYSTEMS AND PLUGINS
         .insert_resource(ClearColor(Srgba::hex("#ff4f69").unwrap().into()))
+        //
+        // MAIN SYSTEMS
+        //
         .add_systems(Startup, spawn_camera)
         .add_systems(Update, check_assets.run_if(in_state(AppState::Loading)))
+        .add_systems(OnEnter(GameState::Running), physics_on)
+        .add_systems(OnExit(GameState::Running), physics_off)
+        //
+        // PLUGINS
+        //
         .add_plugins((
             PlayerPlugin,
             // DiagnosticsPlugin,
             LevelsPlugin,
             EffectsPlugin,
             UIPlugin,
-            MenuPlugin,
         ))
         .run();
 }
@@ -112,4 +135,12 @@ fn check_assets(
 
 fn spawn_camera(mut commands: Commands) {
     commands.spawn(MainCamera);
+}
+
+fn physics_on(mut physics: ResMut<Time<Physics>>) {
+    physics.unpause();
+}
+
+fn physics_off(mut physics: ResMut<Time<Physics>>) {
+    physics.pause();
 }

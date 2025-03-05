@@ -9,6 +9,10 @@ pub struct RightBooster;
 
 #[derive(Component)]
 pub struct LeftBooster;
+
+#[derive(Component)]
+pub struct Explosion;
+
 #[derive(Component)]
 struct PreviousVelocity(LinearVelocity);
 
@@ -50,7 +54,11 @@ fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
         return;
     };
 
-    let Some(effect_asset) = game_assets.effects_handles.get("boost_particle") else {
+    let Some(boost_effect) = game_assets.effects_handles.get("boost_particle") else {
+        return;
+    };
+
+    let Some(explosion_effect) = game_assets.effects_handles.get("explosion_particle") else {
         return;
     };
 
@@ -78,7 +86,7 @@ fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
             // Right booster
             parent.spawn((
                 ParticleEffectBundle {
-                    effect: ParticleEffect::new(effect_asset.clone()),
+                    effect: ParticleEffect::new(boost_effect.clone()),
                     transform: Transform::from_xyz(
                         PLAYER_DIM.x / 2.0,
                         -1.0 * PLAYER_DIM.y / 2.0,
@@ -93,16 +101,21 @@ fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
             // Left booster
             parent.spawn((
                 ParticleEffectBundle {
-                    effect: ParticleEffect::new(effect_asset.clone()),
+                    effect: ParticleEffect::new(boost_effect.clone()),
                     transform: Transform::from_xyz(
                         -1.0 * PLAYER_DIM.x / 2.0,
                         -1.0 * PLAYER_DIM.y / 2.0,
                         0.0,
                     ),
-                    ..Default::default()
+                    ..default()
                 },
                 LeftBooster,
+                // Explosion
             ));
+            parent.spawn(ParticleEffectBundle {
+                effect: ParticleEffect::new(explosion_effect.clone()),
+                ..default()
+            });
         });
 }
 
@@ -178,7 +191,7 @@ fn move_camera_with_player(
 
 fn handle_damage(
     mut player: Query<(&mut PreviousVelocity, &LinearVelocity, &mut Health), With<Player>>,
-    mut app_state: ResMut<NextState<AppState>>,
+    keyboard_input: Res<ButtonInput<KeyCode>>,
 ) {
     let (mut prev_velocity, curr_velocity, mut health) = player.single_mut();
 
@@ -188,11 +201,9 @@ fn handle_damage(
         health.0 = (health.0 - delta_v / 300.0).clamp(0.0, 100.0);
         println!("Delta V: {:?}", delta_v);
         println!("Health: {}", health.0);
-
-        if health.0 == 0.0 {
-            app_state.set(AppState::Splash);
-        }
     };
-
+    if keyboard_input.just_pressed(KeyCode::KeyJ) {
+        health.0 = 0.0;
+    }
     prev_velocity.0 = *curr_velocity;
 }

@@ -12,6 +12,3 @@ pub use effects::EffectsPlugin;
 
 mod ui;
 pub use ui::UIPlugin;
-
-mod menu;
-pub use menu::MenuPlugin;
