@@ -1,4 +1,4 @@
-use crate::plugins::player::{LeftBooster, RightBooster};
+use crate::plugins::player::{Explosion, LeftBooster, RightBooster};
 use crate::*;
 
 pub struct EffectsPlugin;
@@ -6,8 +6,36 @@ pub struct EffectsPlugin;
 impl Plugin for EffectsPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, (init_boost, init_explosion))
-            .add_systems(Update, control_boost.run_if(in_state(GameState::Running)));
+            .add_systems(Update, control_boost.run_if(in_state(GameState::Running)))
+            .add_systems(OnEnter(GameState::Lose), explosion_on)
+            .add_systems(OnExit(GameState::Lose), explosion_off)
+            // ;;
+            ;
     }
+}
+
+fn explosion_on(
+    mut player: Query<&mut EffectInitializers, With<Explosion>>,
+    mut left_boost: Query<&mut EffectInitializers, (With<LeftBooster>, Without<Explosion>)>,
+    mut right_boost: Query<
+        &mut EffectInitializers,
+        (With<RightBooster>, Without<Explosion>, Without<LeftBooster>),
+    >,
+) {
+    let mut explosion = player.single_mut();
+    let mut left_booster = left_boost.single_mut();
+    let mut right_booster = right_boost.single_mut();
+
+    left_booster.set_active(false);
+    right_booster.set_active(false);
+
+    explosion.set_active(true);
+}
+
+fn explosion_off(mut player: Query<&mut EffectInitializers, With<Explosion>>) {
+    let mut explosion = player.single_mut();
+
+    explosion.set_active(false);
 }
 
 fn init_boost(mut effects: ResMut<Assets<EffectAsset>>, mut game_assets: ResMut<GameAssets>) {

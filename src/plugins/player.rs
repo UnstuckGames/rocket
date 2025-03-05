@@ -93,7 +93,7 @@ fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
                         0.0,
                     ),
 
-                    ..Default::default()
+                    ..default()
                 },
                 RightBooster,
             ));
@@ -112,10 +112,13 @@ fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
                 LeftBooster,
                 // Explosion
             ));
-            parent.spawn(ParticleEffectBundle {
-                effect: ParticleEffect::new(explosion_effect.clone()),
-                ..default()
-            });
+            parent.spawn((
+                Explosion,
+                ParticleEffectBundle {
+                    effect: ParticleEffect::new(explosion_effect.clone()),
+                    ..default()
+                },
+            ));
         });
 }
 
