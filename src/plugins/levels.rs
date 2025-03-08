@@ -1,5 +1,13 @@
 use crate::*;
 
+#[derive(Component)]
+pub struct Win;
+
+#[derive(Resource)]
+pub struct WinID {
+    pub win: Entity,
+}
+
 pub struct LevelsPlugin;
 
 impl Plugin for LevelsPlugin {
@@ -12,8 +20,10 @@ impl Plugin for LevelsPlugin {
 fn load_level_assets(asset_server: Res<AssetServer>, mut game_assets: ResMut<GameAssets>) {
     game_assets
         .image_handles
-        // .insert("terrain", asset_server.load("test_level_bottom_multi.png"));
         .insert("terrain", asset_server.load("level_1.png"));
+    game_assets
+        .image_handles
+        .insert("win_zone", asset_server.load("level_1_win.png"));
 }
 
 fn spawn_level(
@@ -37,6 +47,20 @@ fn spawn_level(
         .map(|collider| AbstractCollider::to_avian(collider).unwrap())
         .collect();
 
+    let Some(win_handle) = game_assets.image_handles.get("win_zone") else {
+        return;
+    };
+
+    let win_image = image_assets.get(win_handle).unwrap();
+
+    let win_collider = AbstractCollidersBuilder::try_from(win_image)
+        .unwrap()
+        .polyline()
+        .single()
+        .and_then(AbstractCollider::to_avian)
+        .unwrap();
+
+    // MAIN COLLIDERS
     commands
         .spawn((
             RigidBody::Static,
@@ -44,7 +68,7 @@ fn spawn_level(
                 image: sprite_handle.clone(),
                 ..default()
             },
-            Transform::from_xyz(0.0, -200.0, 0.0),
+            Transform::from_xyz(0.0, 0.0, 0.0),
             Restitution::new(0.5).with_combine_rule(CoefficientCombine::Average),
             Friction::new(0.05),
             StateScoped(AppState::Game),
@@ -54,4 +78,22 @@ fn spawn_level(
                 child.spawn((collider.clone(), Transform::from_xyz(0., 0., 0.)));
             })
         });
+
+    // WIN ZONE!!
+    let win = commands
+        .spawn((
+            RigidBody::Static,
+            Win,
+            Sensor,
+            Sprite {
+                image: win_handle.clone(),
+                ..default()
+            },
+            win_collider,
+            CollidingEntities::default(),
+            StateScoped(AppState::Game),
+        ))
+        .id();
+
+    commands.insert_resource(WinID { win });
 }

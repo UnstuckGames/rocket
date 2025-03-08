@@ -1,8 +1,14 @@
+use crate::plugins::levels::WinID;
 use crate::*;
 
 // COMPONENTS
 #[derive(Component)]
 pub struct Player;
+
+#[derive(Resource)]
+pub struct PlayerID {
+    pub player: Entity,
+}
 
 #[derive(Component)]
 pub struct RightBooster;
@@ -32,6 +38,7 @@ impl Plugin for PlayerPlugin {
                     .chain()
                     .run_if(in_state(AppState::Game)),
             )
+            .add_systems(Update, check_win.run_if(in_state(GameState::Running)))
             .add_systems(
                 PostUpdate,
                 move_camera_with_player
@@ -62,7 +69,7 @@ fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
         return;
     };
 
-    commands
+    let player = commands
         .spawn((
             Player,
             RigidBody::Dynamic,
@@ -77,7 +84,7 @@ fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
                 image: sprite_handle.clone(),
                 ..default()
             },
-            Transform::from_xyz(-1800.0, 1600.0, 0.0),
+            Transform::from_xyz(-1800.0, 1800.0, 0.0),
             Mass(4000.0),
             ExternalForce::ZERO,
             StateScoped(AppState::Game),
@@ -110,8 +117,9 @@ fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
                     ..default()
                 },
                 LeftBooster,
-                // Explosion
             ));
+
+            // Explosion
             parent.spawn((
                 Explosion,
                 ParticleEffectBundle {
@@ -119,7 +127,10 @@ fn spawn_player(mut commands: Commands, game_assets: Res<GameAssets>) {
                     ..default()
                 },
             ));
-        });
+        })
+        .id();
+
+    commands.insert_resource(PlayerID { player });
 }
 
 fn control_player(
@@ -209,4 +220,23 @@ fn handle_damage(
         health.0 = 0.0;
     }
     prev_velocity.0 = *curr_velocity;
+}
+
+fn check_win(
+    mut collision_event_reader: EventReader<Collision>,
+    player: Res<PlayerID>,
+    win: Res<WinID>,
+    mut game_state: ResMut<NextState<GameState>>,
+) {
+    for Collision(contacts) in collision_event_reader.read() {
+        if ((contacts.entity1 == player.player) & (contacts.entity2 == win.win))
+            | ((contacts.entity2 == player.player) & (contacts.entity1 == win.win))
+        {
+            println!(
+                "Entities {} and {} are colliding",
+                contacts.entity1, contacts.entity2,
+            );
+            game_state.set(GameState::Win);
+        }
+    }
 }

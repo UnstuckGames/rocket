@@ -48,6 +48,7 @@ pub fn spawn_menu(
         AppState::Game => match game_state {
             GameState::Running => StateType::Game(GameState::Running),
             GameState::Paused => StateType::Game(GameState::Paused),
+            GameState::Win => StateType::Game(GameState::Win),
             GameState::Lose => StateType::Game(GameState::Lose),
         },
         AppState::Splash => StateType::App(AppState::Splash),
@@ -56,10 +57,8 @@ pub fn spawn_menu(
 
     if let StateType::App(scoped_state) = state {
         commands.entity(menu).insert(StateScoped(scoped_state));
-        println!("Scoped State: {:?}", scoped_state);
     } else if let StateType::Game(scoped_state) = state {
         commands.entity(menu).insert(StateScoped(scoped_state));
-        println!("Scoped State: {:?}", scoped_state);
     } else {
     }
 }

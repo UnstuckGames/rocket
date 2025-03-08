@@ -64,13 +64,14 @@ impl ButtonType {
                 Interaction::Pressed => match app_state.get() {
                     AppState::Game => match game_state.as_ref().unwrap().get() {
                         GameState::Lose => next_app_state.set(AppState::Loading),
+                        GameState::Win => next_app_state.set(AppState::Loading),
                         GameState::Paused => next_game_state.set(GameState::Running),
-                        _ => {}
+                        GameState::Running => {}
                     },
                     AppState::Splash => {
                         next_app_state.set(AppState::Loading);
                     }
-                    _ => {}
+                    AppState::Loading => {}
                 },
                 Interaction::Hovered => {
                     *color = Srgba::hex("#49e7ec").unwrap().into();

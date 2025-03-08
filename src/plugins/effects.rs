@@ -7,6 +7,7 @@ impl Plugin for EffectsPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, (init_boost, init_explosion))
             .add_systems(Update, control_boost.run_if(in_state(GameState::Running)))
+            .add_systems(OnExit(GameState::Running), boost_off)
             .add_systems(OnEnter(GameState::Lose), explosion_on)
             .add_systems(OnExit(GameState::Lose), explosion_off)
             // ;;
@@ -14,20 +15,19 @@ impl Plugin for EffectsPlugin {
     }
 }
 
-fn explosion_on(
-    mut player: Query<&mut EffectInitializers, With<Explosion>>,
-    mut left_boost: Query<&mut EffectInitializers, (With<LeftBooster>, Without<Explosion>)>,
-    mut right_boost: Query<
-        &mut EffectInitializers,
-        (With<RightBooster>, Without<Explosion>, Without<LeftBooster>),
-    >,
+fn boost_off(
+    mut right_boost: Query<&mut EffectInitializers, With<RightBooster>>,
+    mut left_boost: Query<&mut EffectInitializers, (With<LeftBooster>, Without<RightBooster>)>,
 ) {
-    let mut explosion = player.single_mut();
-    let mut left_booster = left_boost.single_mut();
-    let mut right_booster = right_boost.single_mut();
+    let mut right_boost = right_boost.single_mut();
+    let mut left_boost = left_boost.single_mut();
 
-    left_booster.set_active(false);
-    right_booster.set_active(false);
+    left_boost.set_active(false);
+    right_boost.set_active(false);
+}
+
+fn explosion_on(mut player: Query<&mut EffectInitializers, With<Explosion>>) {
+    let mut explosion = player.single_mut();
 
     explosion.set_active(true);
 }

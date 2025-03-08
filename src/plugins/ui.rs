@@ -32,6 +32,11 @@ impl Plugin for UIPlugin {
             .add_systems(OnEnter(GameState::Paused), spawn_pause_menu)
             .add_systems(Update, query_buttons.run_if(in_state(GameState::Paused)))
             //
+            // WIN
+            //
+            .add_systems(OnEnter(GameState::Win), spawn_win_menu)
+            .add_systems(Update, query_buttons.run_if(in_state(GameState::Win)))
+            //
             // LOSE
             //
             .add_systems(PostUpdate, check_lose.run_if(in_state(GameState::Running)))
@@ -81,6 +86,15 @@ fn spawn_lose_menu(commands: Commands) {
     );
 }
 
+fn spawn_win_menu(commands: Commands) {
+    spawn_menu(
+        commands,
+        "Hooray!!",
+        Vec::from([ButtonType::Play, ButtonType::Splash, ButtonType::Exit]),
+        AppState::Game,
+        GameState::Win,
+    );
+}
 fn spawn_hud(mut commands: Commands) {
     let hud = commands
         .spawn((

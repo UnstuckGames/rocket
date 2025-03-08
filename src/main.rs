@@ -48,6 +48,7 @@ pub enum GameState {
     #[default]
     Running,
     Paused,
+    Win,
     Lose,
 }
 
