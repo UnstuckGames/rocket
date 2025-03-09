@@ -227,6 +227,7 @@ fn check_win(
     player: Res<PlayerID>,
     win: Res<WinID>,
     mut game_state: ResMut<NextState<GameState>>,
+    velocity_query: Query<&LinearVelocity, With<Player>>,
 ) {
     for Collision(contacts) in collision_event_reader.read() {
         if ((contacts.entity1 == player.player) & (contacts.entity2 == win.win))
@@ -236,7 +237,12 @@ fn check_win(
                 "Entities {} and {} are colliding",
                 contacts.entity1, contacts.entity2,
             );
-            game_state.set(GameState::Win);
+
+            let velocity = velocity_query.single();
+            println!("Speed: {}", velocity.0.length());
+            if velocity.0.length() <= 1. {
+                game_state.set(GameState::Win);
+            }
         }
     }
 }

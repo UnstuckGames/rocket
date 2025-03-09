@@ -85,10 +85,10 @@ fn spawn_level(
             RigidBody::Static,
             Win,
             Sensor,
-            Sprite {
-                image: win_handle.clone(),
-                ..default()
-            },
+            // Sprite {
+            //     image: win_handle.clone(),
+            //     ..default()
+            // },
             win_collider,
             CollidingEntities::default(),
             StateScoped(AppState::Game),
