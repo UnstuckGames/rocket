@@ -5,7 +5,7 @@ use bevy_hanabi::prelude::*;
 use std::collections::HashMap;
 
 mod plugins;
-use plugins::{DiagnosticsPlugin, EffectsPlugin, LevelsPlugin, PlayerPlugin, UIPlugin};
+use plugins::{DevPlugin, DiagnosticsPlugin, EffectsPlugin, LevelsPlugin, PlayerPlugin, UIPlugin};
 
 mod elements;
 
@@ -56,7 +56,6 @@ pub enum GameState {
 pub struct GameAssets {
     pub image_handles: HashMap<&'static str, Handle<Image>>,
     pub effects_handles: HashMap<&'static str, Handle<EffectAsset>>,
-    // pub ui_assets
 }
 
 #[derive(Component)]
@@ -80,7 +79,7 @@ fn main() {
                 .set(ImagePlugin::default_nearest()),
             PhysicsPlugins::default().set(PhysicsInterpolationPlugin::interpolate_all()),
             HanabiPlugin,
-            PhysicsDebugPlugin::default(),
+            DevPlugin, // Only builds when the other_dev_tools feature is used
         ))
         //
         // STATE MANAGEMENT
@@ -120,6 +119,7 @@ fn check_assets(
     game_assets: Res<GameAssets>,
     mut state: ResMut<NextState<AppState>>,
 ) {
+    #[cfg(feature = "other_dev_tools")]
     println!("Loading!");
     let all_images_loaded = game_assets.image_handles.values().all(|handle| {
         asset_server
@@ -127,15 +127,17 @@ fn check_assets(
             .is_some_and(|state| matches!(state, LoadState::Loaded))
     });
     if all_images_loaded {
+        #[cfg(feature = "other_dev_tools")]
         println!("ASSETS LOADED!");
         state.set(AppState::Game);
     } else {
+        #[cfg(feature = "other_dev_tools")]
         println!("not loaded yet");
     }
 }
 
 fn spawn_camera(mut commands: Commands) {
-    commands.spawn(MainCamera);
+    commands.spawn((MainCamera, Transform::from_xyz(-1800.0, 1800.0, 0.0)));
 }
 
 fn physics_on(mut physics: ResMut<Time<Physics>>) {

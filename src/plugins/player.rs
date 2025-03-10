@@ -213,7 +213,10 @@ fn handle_damage(
 
     if delta_v > 300.0 {
         health.0 = (health.0 - delta_v / 300.0).clamp(0.0, 100.0);
+
+        #[cfg(feature = "other_dev_tools")]
         println!("Delta V: {:?}", delta_v);
+        #[cfg(feature = "other_dev_tools")]
         println!("Health: {}", health.0);
     };
     if keyboard_input.just_pressed(KeyCode::KeyJ) {
@@ -233,12 +236,14 @@ fn check_win(
         if ((contacts.entity1 == player.player) & (contacts.entity2 == win.win))
             | ((contacts.entity2 == player.player) & (contacts.entity1 == win.win))
         {
+            #[cfg(feature = "other_dev_tools")]
             println!(
                 "Entities {} and {} are colliding",
                 contacts.entity1, contacts.entity2,
             );
 
             let velocity = velocity_query.single();
+            #[cfg(feature = "other_dev_tools")]
             println!("Speed: {}", velocity.0.length());
             if velocity.0.length() <= 1. {
                 game_state.set(GameState::Win);

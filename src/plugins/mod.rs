@@ -12,3 +12,6 @@ pub use effects::EffectsPlugin;
 
 mod ui;
 pub use ui::UIPlugin;
+
+mod dev;
+pub use dev::DevPlugin;

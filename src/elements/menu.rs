@@ -18,6 +18,7 @@ pub fn spawn_menu(
             ..default()
         },))
         .with_children(|p| {
+            #[cfg(feature = "other_dev_tools")]
             println!("Spawning buttons now");
             p.spawn(Node {
                 width: Val::Percent(100.0),

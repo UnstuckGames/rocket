@@ -14,3 +14,7 @@ edges = "0.7.0"
 version = "0.4.0"
 features = ["avian2d", "parallel"]
 default-features = false
+
+[features]
+other_dev_tools = []
+dev_mode = ["bevy/bevy_dev_tools", "other_dev_tools"]
